@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f10" />
+  <title>三角洲行动 · 零号大坝（DELTA OPERATIONS）</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230d1213'/%3E%3Cpath d='M32 9L56 51H8z' fill='none' stroke='%236fe0b4' stroke-width='5'/%3E%3Cpath d='M32 23v18M23 41h18' stroke='%23e6b65c' stroke-width='5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 图标库 -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-coin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" fill="#e8b34f" stroke="#7a4c12" stroke-width="1.8"/>
+      <circle cx="12" cy="12" r="7" fill="none" stroke="#fff0b8" stroke-width="1.3" opacity=".85"/>
+      <path d="M12 7l1.5 3.05 3.4.49-2.45 2.4.58 3.38L12 14.72l-3.03 1.6.58-3.38-2.45-2.4 3.4-.49z" fill="#8a5612"/>
+    </symbol>
+    <symbol id="i-gun" viewBox="0 0 24 24">
+      <path d="M2 9.5h15.5l1.6-2h2.4v3.2l-2.3 1.1-1.1 3.2h-2.6l-.5-2.4h-3.2l-1.4 4.9H8.1l1-4.9H6.2L4 15.2H1.8L2 9.5z" fill="currentColor"/>
+      <rect x="9.4" y="12.2" width="2.6" height="4.6" rx=".6" transform="rotate(-12 9.4 12.2)" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M4.5 12.6l5 5L19.5 6.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+    </symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24">
+      <path d="M13.2 2.5c.7 3-1 4.7-2.6 6.4-1.6 1.7-3.4 3.5-3.4 6.6A5.3 5.3 0 0012.6 21a5.7 5.7 0 005.6-5.8c0-2.5-1.3-4.1-2.5-5.6-.2 1.4-.8 2.3-1.7 2.8.5-3.1-.2-7.3-1.8-9.9z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+      <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 2.5l8 3v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10v-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M12 6.5v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24">
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/>
+      <path d="M15 8.5a5 5 0 010 7M17.7 5.8a9 9 0 010 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <!-- 3D 主画布 -->
+  <canvas id="game-canvas"></canvas>
+  <div id="film-grade"></div>
+  <div id="damage-vignette"></div>
+
+  <!-- ================= 标题界面 ================= -->
+  <section id="title-screen" class="screen">
+    <div class="title-shade"></div>
+    <div class="title-grid"></div>
+    <div class="title-wrap">
+      <header class="title-top">
+        <div class="brand-chip"><span class="pulse-dot"></span>TACTICAL EXTRACTION · 高风险撤离模式</div>
+        <div class="title-top-meta">
+          <span id="title-map-name">零号大坝 / 封锁区 07</span>
+          <span class="sep">|</span>
+          <span id="title-save-brief">哈夫币 0 · 仓库估值 0</span>
+        </div>
+      </header>
+
+      <div class="title-main">
+        <div class="logo-lockup">
+          <div class="delta-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <path d="M32 6L58 54H6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
+              <path d="M32 20l14 26H18z" fill="currentColor" opacity=".22"/>
+              <path d="M32 22v20M22 42h20" stroke="#e8b34f" stroke-width="4.4" stroke-linecap="square"/>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <div class="logo-cn">三角洲行动</div>
+            <div class="logo-en">DELTA <span>OPERATIONS</span></div>
+          </div>
+        </div>
+
+        <div class="title-rule"><i></i><span>HIGH-RISK EXTRACTION SHOOTER · 2035 ASALA</span></div>
+        <h1 class="title-heading">三角洲<span>·</span>烽火地带</h1>
+        <p class="title-lead">2035 年阿萨拉战区：明亮的卡通写意沙漠前哨大战场，15v15 对抗（也可选单兵或 3 人小队）。7 栋可进入建筑、10 款干员皮肤、第一人称直接射击 / 第三人称随时切换，搜刮物资并在限时撤离点带走战利品。</p>
+
+        <div class="rule-row">
+          <div class="rule-card">
+            <div class="rule-ico gold"><svg><use href="#i-coin"></use></svg></div>
+            <div class="rule-txt"><strong>搜刮 · 撤离 · 变现</strong><span>物资分普通 / 稀有 / 高价值，成功撤离才能带回仓库</span></div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-ico teal"><svg><use href="#i-shield"></use></svg></div>
+            <div class="rule-txt"><strong>阵亡即全部丢失</strong><span>护甲头盔分等级与耐久，受伤需包扎打药</span></div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-ico teal"><svg><use href="#i-target"></use></svg></div>
+            <div class="rule-txt"><strong>3 张难度地图 · 任务板</strong><span>守卫与其他玩家干员游走，接任务拿奖励</span></div>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-start" class="btn btn-primary btn-xl">
+            <span class="btn-main">开始行动</span>
+            <span class="btn-sub">DEPLOY · 战备 / 选图 / 选干员</span>
+          </button>
+          <button id="btn-title-armory" class="btn btn-outline">
+            <span class="btn-main">仓库 · 黑市</span>
+            <span class="btn-sub">STASH / SHOP / MOD</span>
+          </button>
+          <button id="btn-title-drill" class="btn btn-outline">
+            <span class="btn-main">干员演示</span>
+            <span class="btn-sub">OPERATOR</span>
+          </button>
+          <button id="btn-help" class="btn btn-outline">
+            <span class="btn-main">操作说明</span>
+            <span class="btn-sub">CONTROLS</span>
+          </button>
+        </div>
+
+        <div id="help-panel" class="help-panel hidden">
+          <div class="help-item"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>移动</span></div>
+          <div class="help-item"><div><kbd>鼠标</kbd><kbd>左键</kbd></div><span>瞄准 / 射击</span></div>
+          <div class="help-item"><div><kbd>右键</kbd></div><span>机瞄 / 开镜</span></div>
+          <div class="help-item"><div><kbd>Shift</kbd></div><span>冲刺（脚步声更大）</span></div>
+          <div class="help-item"><div><kbd>C</kbd></div><span>下蹲潜行 / 冲刺中滑铲</span></div>
+          <div class="help-item"><div><kbd>Q</kbd><kbd>E</kbd></div><span>左右探头（掩体后侧身）</span></div>
+          <div class="help-item"><div><kbd>空格</kbd></div><span>跳跃</span></div>
+          <div class="help-item"><div><kbd>Z</kbd></div><span>卧倒 / 起身</span></div>
+          <div class="help-item"><div><kbd>F</kbd></div><span>按住搜刮容器</span></div>
+          <div class="help-item"><div><kbd>V</kbd></div><span>近战 / 背后静默制服</span></div>
+          <div class="help-item"><div><kbd>H</kbd></div><span>使用急救包</span></div>
+          <div class="help-item"><div><kbd>T</kbd></div><span>使用绷带止血</span></div>
+          <div class="help-item"><div><kbd>K</kbd></div><span>使用止痛药</span></div>
+          <div class="help-item"><div><kbd>X</kbd></div><span>干员专属道具</span></div>
+          <div class="help-item"><div><kbd>G</kbd></div><span>投掷破片手雷（无限）</span></div>
+          <div class="help-item"><div><kbd>N</kbd></div><span>投掷烟雾弹（无限 · 遮挡视线）</span></div>
+          <div class="help-item"><div><kbd>Tab</kbd></div><span>查看背包</span></div>
+          <div class="help-item"><div><kbd>R</kbd></div><span>换弹</span></div>
+          <div class="help-item"><div><kbd>B</kbd></div><span>第一 / 第三人称（第一人称直接左键射击）</span></div>
+          <div class="help-item"><div><kbd>Esc</kbd></div><span>暂停 / 释放鼠标</span></div>
+          <div class="help-item"><div><kbd>M</kbd></div><span>静音</span></div>
+        </div>
+      </div>
+
+      <footer class="title-foot">
+        <span>非官方同人 Demo · Three.js 程序化 3D 画面</span>
+        <span>进度自动保存在本机浏览器 · 推荐电脑键鼠全屏游玩</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= 游戏 HUD ================= -->
+  <div id="hud" class="hidden">
+    <!-- 左上：战术小地图 -->
+    <div id="minimap-panel">
+      <div class="panel-head">
+        <span class="panel-title">零号大坝</span>
+        <span class="panel-code">ZERO DAM / 07</span>
+      </div>
+      <div class="minimap-frame">
+        <canvas id="minimap" width="360" height="360"></canvas>
+        <div class="minimap-n">N</div>
+      </div>
+      <div class="objective-line">
+        <svg><use href="#i-target"></use></svg>
+        <span>搜集物资 · 前往撤离</span>
+        <b id="obj-remaining">准备中</b>
+      </div>
+      <div id="extract-panel"></div>
+      <div id="squad-panel">
+        <div class="squad-head"><span>小队 SQUAD</span><b id="squad-count">4 / 4</b></div>
+        <div id="squad-list"></div>
+      </div>
+    </div>
+
+    <!-- 顶部：罗盘 -->
+    <div id="compass-wrap">
+      <canvas id="compass" width="880" height="72"></canvas>
+      <div class="compass-mark"></div>
+    </div>
+
+    <!-- 视角 / 手雷提示 -->
+    <div id="view-mode-tag" class="hidden">第三人称 · 干员视角 <kbd>V</kbd> 切回第一人称</div>
+    <div id="grenade-alert" class="hidden"><span class="ga-ico">!</span>手雷来袭 · 迅速离开爆炸范围</div>
+
+    <!-- 右上：金币与战况 -->
+    <div id="economy-panel">
+      <div class="coin-box" id="coin-box">
+        <svg class="coin-ico"><use href="#i-coin"></use></svg>
+        <div class="coin-num" id="coin-count">0</div>
+        <div class="coin-label">哈夫币</div>
+      </div>
+      <div class="coin-rule">搜刮物资 · 成功撤离带回仓库</div>
+      <div class="stat-chips">
+        <div class="chip"><span>行动剩余</span><b id="wave-num">12:00</b></div>
+        <div class="chip"><span>击杀</span><b id="kill-count">0</b></div>
+        <div class="chip"><span>背包</span><b id="raid-bag-count">0/30</b></div>
+      </div>
+    </div>
+
+    <div id="killfeed"></div>
+
+    <!-- 波次横幅 -->
+    <div id="wave-banner" class="hidden">
+      <div class="wb-line"></div>
+      <div class="wb-title" id="wave-title">第 1 波</div>
+      <div class="wb-sub" id="wave-sub">敌方干员正在接近</div>
+      <div class="wb-line"></div>
+    </div>
+
+    <!-- 敌人头顶标签 -->
+    <div id="enemy-tags"></div>
+
+    <!-- 准星 -->
+    <div id="crosshair">
+      <span class="ch-dot"></span>
+      <span class="ch-line t"></span>
+      <span class="ch-line b"></span>
+      <span class="ch-line l"></span>
+      <span class="ch-line r"></span>
+    </div>
+    <div id="hitmarker">
+      <i class="hm a"></i><i class="hm b"></i><i class="hm c"></i><i class="hm d"></i>
+    </div>
+    <div id="ads-reticle"><i></i></div>
+
+    <div id="reload-box" class="hidden">
+      <span id="reload-text">换弹中</span>
+      <div class="reload-bar"><i id="reload-fill"></i></div>
+    </div>
+
+    <div id="kill-popups"></div>
+    <div id="damage-arcs"></div>
+
+    <!-- 左下：生命 / 护甲 -->
+    <div id="vitals-panel">
+      <div class="vital-head">
+        <span class="vital-id" id="vital-op-name">G.T.I. 干员</span>
+        <span class="vital-state" id="vital-state">状态良好</span>
+      </div>
+      <div class="vital-row">
+        <svg class="v-ico hp"><use href="#i-shield"></use></svg>
+        <div class="v-bar"><i id="hp-fill"></i></div>
+        <span class="v-num" id="hp-num">100</span>
+      </div>
+      <div class="vital-row">
+        <svg class="v-ico ar"><use href="#i-shield"></use></svg>
+        <div class="v-bar armor"><i id="armor-fill"></i></div>
+        <span class="v-num" id="armor-num">--</span>
+      </div>
+      <div class="vital-armor-tag" id="armor-label">未装备护甲</div>
+      <div class="meds-row">
+        <span><kbd>H</kbd>急救包 <b id="med-medkit">1</b></span>
+        <span><kbd>T</kbd>绷带 <b id="med-bandage">2</b></span>
+        <span><kbd>K</kbd>止痛药 <b id="med-pain">0</b></span>
+      </div>
+    </div>
+
+    <!-- 干员道具 / 手雷 -->
+    <div id="gadget-chip"><kbd>X</kbd><span id="gadget-name">动力冲刺</span><b id="gadget-cd">就绪</b></div>
+    <div id="smoke-chip"><kbd>N</kbd><span class="g-ico s-ico"></span><b id="smoke-count">∞</b><small>烟雾弹</small></div>
+    <div id="grenade-chip"><kbd>G</kbd><span class="g-ico"></span><b id="grenade-count">∞</b><small>破片手雷</small></div>
+    <div id="weapon-panel">
+      <div class="weapon-meta">
+        <span id="weapon-category">突击步枪</span>
+        <span class="weapon-mode" id="weapon-mode">全自动</span>
+      </div>
+      <div class="weapon-name-row">
+        <div id="weapon-name">M4A1</div>
+        <div class="weapon-cal" id="weapon-cal">5.56</div>
+      </div>
+      <div class="ammo-row">
+        <span id="ammo-mag">30</span>
+        <span class="ammo-sep">/</span>
+        <span id="ammo-reserve">120</span>
+      </div>
+      <div class="ammo-bar"><i id="ammo-fill"></i></div>
+    </div>
+
+    <!-- 底部中央：已拥有武器快捷栏 -->
+    <div id="weapon-bar"></div>
+
+    <!-- 交互 / 撤离 / 战利品提示 -->
+    <div id="interact-prompt" class="hidden">
+      <span id="interact-text">按住 E 搜刮</span>
+      <div class="interact-bar"><i id="interact-fill"></i></div>
+    </div>
+    <div id="extract-progress" class="hidden">
+      <div class="ep-title">正在撤离 · <b id="extract-name">撤离点</b></div>
+      <div class="ep-bar"><i id="extract-fill"></i></div>
+      <div class="ep-sub">保持在撤离区域内 · 剩余 <b id="extract-count">8.0</b> 秒</div>
+    </div>
+    <div id="loot-toasts"></div>
+    <div id="raid-inv" class="hidden">
+      <div class="ri-head"><span>背包 BACKPACK</span><span id="raid-inv-count">0 / 30</span></div>
+      <div id="raid-inv-list"></div>
+      <div class="ri-foot" id="raid-inv-value">估值 0</div>
+      <div class="ri-tip">阵亡将丢失背包内全部物品</div>
+    </div>
+
+    <div id="hud-hints">
+      <span><kbd>F</kbd> 搜刮</span>
+      <span><kbd>V</kbd> 近战</span>
+      <span><kbd>Q</kbd><kbd>E</kbd> 探头</span>
+      <span><kbd>C</kbd> 蹲/滑铲</span>
+      <span><kbd>H</kbd> 急救</span>
+      <span><kbd>T</kbd> 绷带</span>
+      <span><kbd>X</kbd> 道具</span>
+      <span><kbd>Tab</kbd> 背包</span>
+      <span><kbd>R</kbd> 换弹</span>
+      <span><kbd>右键</kbd> 开镜</span>
+      <span><kbd>G</kbd> 手雷∞</span>
+      <span><kbd>N</kbd> 烟雾∞</span>
+      <span><kbd>Z</kbd> 卧倒</span>
+      <span><kbd>B</kbd> 人称</span>
+      <span><kbd>Esc</kbd> 暂停</span>
+      <span id="mute-hint"><kbd>M</kbd> 音效开</span>
+    </div>
+  </div>
+
+  <!-- 狙击镜 -->
+  <div id="scope-overlay" class="hidden">
+    <div class="scope-lens">
+      <div class="scope-h"></div>
+      <div class="scope-v"></div>
+      <div class="scope-post left"></div>
+      <div class="scope-post right"></div>
+      <div class="scope-post top"></div>
+      <div class="scope-post bottom"></div>
+      <div class="scope-mil m1"></div>
+      <div class="scope-mil m2"></div>
+      <div class="scope-mil m3"></div>
+      <div class="scope-mil m4"></div>
+      <div class="scope-mil m5"></div>
+      <div class="scope-mil m6"></div>
+      <div class="scope-glow"></div>
+      <div class="scope-info"><span id="scope-gun">AWM</span><span id="scope-cal">.338 LM</span><span id="scope-range">--- M</span></div>
+    </div>
+  </div>
+
+  <!-- 指针锁定提示 -->
+  <div id="lock-hint" class="hidden">
+    <div class="lock-card">
+      <div class="lock-ico"><svg><use href="#i-crosshair"></use></svg></div>
+      <strong>点击画面继续行动</strong>
+      <span>鼠标将被锁定用于瞄准 · 按 Esc 暂停</span>
+    </div>
+  </div>
+
+  <!-- 受击方向指示 -->
+  <div id="hit-direction"></div>
+
+  <!-- ================= 暂停菜单 ================= -->
+  <section id="pause-screen" class="screen overlay-screen hidden">
+    <div class="menu-card">
+      <div class="menu-eyebrow">OPERATION PAUSED</div>
+      <h2 class="menu-title">行动暂停</h2>
+      <p class="menu-sub" id="pause-sub">零号大坝 · 撤离行动</p>
+      <div class="menu-stats">
+        <div><span>哈夫币</span><b id="pause-coins">0</b></div>
+        <div><span>击杀</span><b id="pause-kills">0</b></div>
+        <div><span>行动用时</span><b id="pause-wave">0:00</b></div>
+        <div><span>背包</span><b id="pause-owned">0/18</b></div>
+      </div>
+      <div class="menu-settings">
+        <label class="setting-row">
+          <span>鼠标灵敏度</span>
+          <input id="sens-range" type="range" min="0.4" max="2.6" step="0.05" value="1.1" />
+          <b id="sens-val">1.10</b>
+        </label>
+        <div class="setting-row">
+          <span>音效</span>
+          <button id="btn-pause-mute" class="btn-mini">开启</button>
+        </div>
+      </div>
+      <div class="menu-actions">
+        <button id="btn-resume" class="btn btn-primary"><span class="btn-main">继续行动</span><span class="btn-sub">RESUME</span></button>
+        <button id="btn-pause-armory" class="btn btn-outline"><span class="btn-main">仓库 · 黑市</span><span class="btn-sub">STASH</span></button>
+        <button id="btn-pause-drill" class="btn btn-outline"><span class="btn-main">干员演示</span><span class="btn-sub">OPERATOR</span></button>
+        <button id="btn-restart" class="btn btn-outline"><span class="btn-main">放弃并重新部署</span><span class="btn-sub">ABANDON &amp; REDEPLOY</span></button>
+        <button id="btn-to-title" class="btn btn-outline"><span class="btn-main">放弃并返回标题</span><span class="btn-sub">ABANDON RAIDS</span></button>
+      </div>
+      <div class="menu-keyline">中途放弃行动将丢失本次携带的全部物资 · <kbd>F</kbd> 搜刮 <kbd>V</kbd> 近战 <kbd>Q/E</kbd> 探头 <kbd>C</kbd> 滑铲 <kbd>H</kbd> 急救 <kbd>T</kbd> 绷带 <kbd>X</kbd> 道具 <kbd>Tab</kbd> 背包</div>
+    </div>
+  </section>
+
+  <!-- ================= 撤离成功结算 ================= -->
+  <section id="extract-screen" class="screen overlay-screen hidden">
+    <div class="menu-card extract-card">
+      <div class="menu-eyebrow">EXTRACTION SUCCESSFUL</div>
+      <h2 class="menu-title">成功撤离</h2>
+      <p class="menu-sub">战利品已带回个人仓库。可在仓库出售物资、购买装备或继续下一场行动。</p>
+      <div class="menu-stats">
+        <div><span>带出估值</span><b id="ex-value">0</b></div>
+        <div><span>带出物品</span><b id="ex-count">0</b></div>
+        <div><span>击杀 / 静默</span><b id="ex-kills">0</b></div>
+        <div><span>行动用时</span><b id="ex-time">0:00</b></div>
+      </div>
+      <div class="ex-line"><span>战区</span><b id="ex-map">零号大坝 · 普通</b><span>任务奖励</span><b id="ex-quest">—</b></div>
+      <div class="ex-block"><div class="ex-label">带出物资清单</div><div class="ex-items" id="ex-items"></div></div>
+      <div class="ex-block"><div class="ex-label">任务结算</div><div class="ex-quests" id="ex-quests"></div></div>
+      <div class="menu-actions">
+        <button id="btn-ex-stash" class="btn btn-primary"><span class="btn-main">前往仓库</span><span class="btn-sub">STASH &amp; SELL</span></button>
+        <button id="btn-ex-redeploy" class="btn btn-outline"><span class="btn-main">再次部署</span><span class="btn-sub">REDEPLOY</span></button>
+        <button id="btn-ex-title" class="btn btn-outline"><span class="btn-main">返回标题</span><span class="btn-sub">MAIN MENU</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 个人仓库 / 黑市 / 改装 / 任务 ================= -->
+  <section id="stash-screen" class="screen overlay-screen hidden">
+    <div class="stash-shell">
+      <header class="deploy-head">
+        <div class="armory-title">
+          <div class="eyebrow">STASH / BLACK MARKET / GUNSMITH / QUESTS</div>
+          <h2>个人仓库 · 黑市</h2>
+          <p>出售战利品换取哈夫币，购买护甲、头盔、枪械、弹药、药品与配件，自由改装武器并接取任务。</p>
+        </div>
+        <div class="armory-head-right">
+          <div class="armory-coins">
+            <svg><use href="#i-coin"></use></svg>
+            <div><b id="stash-coins">0</b><span>哈夫币</span></div>
+          </div>
+          <div class="stash-val">仓库估值 <b id="stash-value">0</b></div>
+          <button id="btn-stash-close" class="icon-btn" aria-label="关闭仓库"><svg><use href="#i-close"></use></svg></button>
+        </div>
+      </header>
+      <div class="stash-tabs">
+        <button class="stash-tab active" data-tab="stash">仓库 STASH</button>
+        <button class="stash-tab" data-tab="shop">黑市 SHOP</button>
+        <button class="stash-tab" data-tab="mod">武器改装 MOD</button>
+        <button class="stash-tab" data-tab="quests">任务 QUESTS</button>
+      </div>
+      <div id="stash-body" class="stash-body"></div>
+    </div>
+  </section>
+
+  <!-- ================= 作战准备（选图 / 选干员 / 战备） ================= -->
+  <section id="deploy-screen" class="screen overlay-screen hidden">
+    <div class="deploy-shell">
+      <header class="deploy-head">
+        <div class="armory-title">
+          <div class="eyebrow">LOADOUT / 作战准备</div>
+          <h2>作战准备</h2>
+          <p>选择难度地图、干员、出战装备与小队规模（单兵 / 3 人 / <b>15 人 15v15</b>）。撤离点<b>限时开启</b>，阵亡将丢失全部携带物资；AI 队友各自行动，不会一直跟随你。</p>
+        </div>
+        <div class="armory-head-right">
+          <div class="armory-coins">
+            <svg><use href="#i-coin"></use></svg>
+            <div><b id="deploy-coins">0</b><span>哈夫币</span></div>
+          </div>
+          <button id="btn-deploy-close" class="icon-btn" aria-label="返回标题"><svg><use href="#i-close"></use></svg></button>
+        </div>
+      </header>
+      <div class="deploy-body">
+        <div class="deploy-left">
+          <div class="deploy-sec-title"><b>01</b> 选择地图 <span>OPERATION ZONE</span></div>
+          <div id="deploy-maps" class="deploy-maps"></div>
+          <div class="deploy-sec-title"><b>02</b> 选择干员 <span>OPERATOR</span></div>
+          <div id="deploy-ops" class="deploy-ops"></div>
+          <div class="deploy-sec-title"><b>03</b> 出战装备 <span>LOADOUT</span></div>
+          <div id="deploy-loadout" class="deploy-loadout"></div>
+          <div class="deploy-sec-title"><b>04</b> 干员皮肤 <span>OPERATOR SKIN</span></div>
+          <div id="deploy-skins" class="deploy-skins"></div>
+        </div>
+        <aside class="deploy-side">
+          <div id="deploy-brief" class="deploy-brief"></div>
+          <div id="deploy-squad-preview" class="deploy-squad"></div>
+          <button id="btn-deploy" class="btn btn-primary btn-xl">
+            <span class="btn-main">进入战区</span>
+            <span class="btn-sub">DEPLOY NOW · ENTER</span>
+          </button>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 军械库 ================= -->
+  <section id="armory-screen" class="screen overlay-screen hidden">
+    <div class="armory-shell">
+      <header class="armory-head">
+        <div class="armory-title">
+          <div class="eyebrow">ARMORY / GUNSMITH</div>
+          <h2>军械库</h2>
+          <p>十把枪械，统一售价 <b>10 金币</b>。击杀一名敌人，就能带走任意一把。</p>
+        </div>
+        <div class="armory-head-right">
+          <div class="armory-coins">
+            <svg><use href="#i-coin"></use></svg>
+            <div><b id="armory-coins">0</b><span>金币</span></div>
+          </div>
+          <button id="btn-armory-close" class="icon-btn" aria-label="关闭军械库"><svg><use href="#i-close"></use></svg></button>
+        </div>
+      </header>
+
+      <div class="armory-body">
+        <aside class="gun-list" id="gun-list"></aside>
+
+        <main class="gun-stage">
+          <canvas id="armory-canvas"></canvas>
+          <div class="stage-corner tl"></div>
+          <div class="stage-corner tr"></div>
+          <div class="stage-corner bl"></div>
+          <div class="stage-corner br"></div>
+          <div class="stage-top">
+            <span id="stage-index">01 / 10</span>
+            <span class="stage-rule">ALL GUNS · 10 COINS</span>
+          </div>
+          <div class="stage-caption">
+            <div class="stage-cn" id="stage-cn">M4A1</div>
+            <div class="stage-en" id="stage-en">5.56MM ASSAULT RIFLE</div>
+          </div>
+          <div class="stage-hint">按住拖动可旋转枪械</div>
+        </main>
+
+        <aside class="gun-info">
+          <div class="info-head">
+            <div class="info-cat"><span id="info-category">突击步枪</span><span class="owned-badge" id="info-owned">已拥有</span></div>
+            <h3 id="info-name">M4A1 突击步枪</h3>
+            <p id="info-desc"></p>
+          </div>
+          <div class="stat-list" id="stat-list"></div>
+          <div class="spec-grid" id="spec-grid"></div>
+          <div class="buy-box">
+            <div class="price-row">
+              <span>统一售价</span>
+              <div class="price-tag"><svg><use href="#i-coin"></use></svg><b>10</b><small>金币</small></div>
+            </div>
+            <p class="buy-note">无论品质与型号，所有枪械一律 10 金币 · 击杀 1 名敌人即可购买</p>
+            <button id="btn-buy" class="btn btn-primary btn-buy"><span class="btn-main">购买并装备</span><span class="btn-sub">10 COINS</span></button>
+            <div id="buy-msg"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 阵亡界面 ================= -->
+  <section id="death-screen" class="screen overlay-screen hidden">
+    <div class="menu-card death-card">
+      <div class="menu-eyebrow danger">OPERATOR DOWN · LOOT LOST</div>
+      <h2 class="menu-title" id="death-title">干员阵亡</h2>
+      <p class="menu-sub" id="death-sub">你倒在了零号大坝。本次带出的物资与装备已全部丢失，仓库物资保留。</p>
+      <div class="menu-stats">
+        <div><span>本次击杀</span><b id="death-kills">0</b></div>
+        <div><span>行动用时</span><b id="death-wave">0:00</b></div>
+        <div><span>当前哈夫币</span><b id="death-coins">0</b></div>
+        <div><span>损失估值</span><b id="death-best">0</b></div>
+      </div>
+      <div class="ex-block"><div class="ex-label">丢失的物资</div><div class="ex-items" id="death-lost"></div></div>
+      <div class="menu-actions">
+        <button id="btn-redeploy" class="btn btn-primary"><span class="btn-main">再次部署</span><span class="btn-sub">REDEPLOY</span></button>
+        <button id="btn-death-armory" class="btn btn-outline"><span class="btn-main">仓库 · 黑市</span><span class="btn-sub">STASH</span></button>
+        <button id="btn-death-title" class="btn btn-outline"><span class="btn-main">返回标题</span><span class="btn-sub">MAIN MENU</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 干员动作演示 ================= -->
+  <section id="drill-screen" class="screen overlay-screen hidden">
+    <div class="drill-shell">
+      <header class="armory-head">
+        <div class="armory-title">
+          <div class="eyebrow">OPERATOR ANIMATION LAB</div>
+          <h2>干员动作演示</h2>
+          <p>第三人称 3D 干员模型 · 实时关节姿态混合 · 支持在战局中按 <b>V</b> 切换第三人称亲自操作</p>
+        </div>
+        <div class="drill-head-right">
+          <button id="btn-drill-auto" class="btn-mini active">自动轮播：开</button>
+          <button id="btn-drill-close" class="icon-btn" aria-label="关闭动作演示"><svg><use href="#i-close"></use></svg></button>
+        </div>
+      </header>
+      <div class="drill-body">
+        <div class="drill-stage" id="drill-stage">
+          <canvas id="drill-canvas"></canvas>
+          <div class="stage-corner tl"></div>
+          <div class="stage-corner tr"></div>
+          <div class="stage-corner bl"></div>
+          <div class="stage-corner br"></div>
+          <div class="drill-badge">G.T.I. OPERATOR · PROCEDURAL 3D RIG</div>
+          <div class="drill-state-label" id="drill-state-label">站立 · STAND</div>
+        </div>
+        <aside class="drill-side">
+          <div class="drill-actions" id="drill-actions">
+            <button class="drill-btn active" data-drill="idle"><b>站立</b><span>STAND</span></button>
+            <button class="drill-btn" data-drill="run"><b>奔跑</b><span>RUN</span></button>
+            <button class="drill-btn" data-drill="jump"><b>奔跑跳跃</b><span>RUN &amp; JUMP</span></button>
+            <button class="drill-btn" data-drill="crouch"><b>下蹲</b><span>CROUCH</span></button>
+            <button class="drill-btn" data-drill="kneel"><b>跪下</b><span>KNEEL</span></button>
+            <button class="drill-btn" data-drill="prone"><b>卧倒</b><span>PRONE</span></button>
+            <button class="drill-btn" data-drill="aim"><b>举枪瞄准</b><span>AIM</span></button>
+            <button class="drill-btn" data-drill="shoot"><b>射击</b><span>SHOOT</span></button>
+            <button class="drill-btn" data-drill="throw"><b>扔手雷</b><span>GRENADE</span></button>
+            <button class="drill-btn" data-drill="death"><b>阵亡</b><span>K.I.A.</span></button>
+          </div>
+          <div class="drill-desc-box">
+            <div class="eyebrow">ACTION DETAIL</div>
+            <h3 id="drill-title">站立 · STAND</h3>
+            <p id="drill-desc">基础站姿：双脚分开、低姿持枪待命，呼吸带动躯干轻微起伏。</p>
+            <div class="drill-tags"><span>16 组独立关节</span><span>姿态实时混合</span><span>开火后坐力</span><span>手雷抛物线</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 加载界面 -->
+  <div id="loading-screen">
+    <div class="loading-box">
+      <div class="loading-logo">
+        <svg viewBox="0 0 64 64"><path d="M32 6L58 54H6z" fill="none" stroke="#6fe0b4" stroke-width="3.4" stroke-linejoin="round"/><path d="M32 22v20M22 42h20" stroke="#e8b34f" stroke-width="4.4"/></svg>
+        <div><b>三角洲行动</b><span>零号大坝 · 清剿行动</span></div>
+      </div>
+      <div class="loading-bar"><i id="loading-fill"></i></div>
+      <div class="loading-text" id="loading-text">正在部署战区…</div>
+    </div>
+  </div>
+
+  <script src="libs/three.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
